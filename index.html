@@ -1,0 +1,2611 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch Me Game</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', cursive, sans-serif;
+      user-select: none;
+      touch-action: none;
+    }
+
+    html {
+      width: 100%;
+      height: 100%;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .night-market-bg {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: linear-gradient(180deg, #1a1a3e 0%, #2d1b4e 50%, #4a2f5f 100%);
+    }
+
+    .stars {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle 3s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    .lantern {
+      position: absolute;
+      font-size: 40px;
+      animation: sway 4s ease-in-out infinite;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: translateX(0) rotate(-5deg); }
+      50% { transform: translateX(10px) rotate(5deg); }
+    }
+
+    .header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .game-title {
+      font-size: 48px;
+      font-weight: bold;
+      text-shadow: 4px 4px 0px rgba(0, 0, 0, 0.3);
+      letter-spacing: 2px;
+    }
+
+    .score-panel {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 15px 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      border: 4px solid;
+    }
+
+    .score-item {
+      font-size: 24px;
+      font-weight: bold;
+      margin: 5px 0;
+    }
+
+    .lives-container {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      justify-content: center;
+    }
+
+    .heart {
+      font-size: 24px;
+      transition: transform 0.3s ease;
+    }
+
+    .heart.lost {
+      opacity: 0.3;
+      transform: scale(0.7);
+    }
+
+    .character {
+      position: absolute;
+      bottom: 80px;
+      z-index: 50;
+      transition: left 0.15s ease-out;
+      cursor: pointer;
+      width: 80px;
+      height: 80px;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+    }
+    
+    .character img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid white;
+    }
+
+    .character.catching {
+      animation: jumpCatch 0.3s ease-out;
+    }
+
+    @keyframes jumpCatch {
+      0% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-30px) scale(1); }
+      50% { transform: translateY(-30px) scale(1.15); }
+      70% { transform: translateY(-30px) scale(1); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .mouth-open {
+      position: absolute;
+      font-size: 40px;
+      z-index: 55;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.1s ease;
+    }
+
+    .mouth-open.eating {
+      animation: eatAnimation 0.3s ease-out;
+    }
+
+    @keyframes eatAnimation {
+      0% { opacity: 0; transform: scale(0.5); }
+      40% { opacity: 1; transform: scale(1.2); }
+      70% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.8); }
+    }
+
+    .stick {
+      position: absolute;
+      z-index: 40;
+      pointer-events: none;
+      font-size: 60px;
+      transition: all 0.2s ease-out;
+    }
+
+    .falling-food {
+      position: absolute;
+      font-size: 50px;
+      z-index: 45;
+      cursor: pointer;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3));
+    }
+
+    .falling-food.good {
+      animation: wobble 0.5s ease-in-out infinite;
+    }
+
+    .falling-food.bad {
+      animation: shake 0.3s ease-in-out infinite, dangerGlow 1s ease-in-out infinite;
+    }
+
+    @keyframes fall {
+      from { top: -50px; transform: rotate(0deg); }
+      to { top: 100%; transform: rotate(360deg); }
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+
+    @keyframes dangerGlow {
+      0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 0, 0, 0.5)); }
+      50% { filter: drop-shadow(0 0 15px rgba(255, 0, 0, 0.9)); }
+    }
+
+    .points-popup {
+      position: absolute;
+      font-size: 32px;
+      font-weight: bold;
+      text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.3);
+      animation: floatUp 1s ease-out forwards;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+    }
+
+    .coin-popup {
+      position: absolute;
+      font-size: 28px;
+      font-weight: bold;
+      text-shadow: 2px 2px 0px rgba(255, 215, 0, 0.5), 0 0 10px rgba(255, 215, 0, 0.8);
+      animation: coinFloat 1.2s ease-out forwards;
+      z-index: 61;
+      pointer-events: none;
+      color: #FFD700;
+    }
+
+    @keyframes coinFloat {
+      0% { opacity: 1; transform: translateY(0) translateX(0) scale(1) rotate(0deg); }
+      50% { opacity: 1; transform: translateY(-40px) translateX(20px) scale(1.3) rotate(180deg); }
+      100% { opacity: 0; transform: translateY(-80px) translateX(40px) scale(0.8) rotate(360deg); }
+    }
+
+    .coin-burst {
+      position: absolute;
+      font-size: 20px;
+      animation: burstOut 0.8s ease-out forwards;
+      z-index: 62;
+      pointer-events: none;
+    }
+
+    @keyframes burstOut {
+      0% { opacity: 1; transform: translate(0, 0) scale(0); }
+      50% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.2); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.5); }
+    }
+
+    .combo-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 72px;
+      font-weight: bold;
+      text-shadow: 4px 4px 0px rgba(0, 0, 0, 0.5);
+      animation: comboAnimation 0.6s ease-out forwards;
+      z-index: 80;
+      pointer-events: none;
+    }
+
+    @keyframes comboAnimation {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .food-stall {
+      position: absolute;
+      bottom: 20px;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .food-stall-left { left: 20px; }
+    .food-stall-right { right: 20px; }
+
+    .food-item {
+      text-align: center;
+      animation: wiggle 1s ease-in-out infinite;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    .food-icon {
+      font-size: 48px;
+      margin-bottom: 5px;
+    }
+
+    .food-price {
+      font-size: 18px;
+      font-weight: bold;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 3px solid;
+    }
+
+    .level-indicator {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 100;
+    }
+
+    .level-dot {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 20px;
+      border: 4px solid;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .level-dot.active {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .level-dot.completed {
+      opacity: 0.6;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+
+    .sparkle {
+      position: absolute;
+      font-size: 24px;
+      animation: sparkleAnimation 1.5s ease-in-out infinite;
+      z-index: 70;
+      pointer-events: none;
+    }
+
+    @keyframes sparkleAnimation {
+      0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1) rotate(180deg); }
+    }
+
+    .power-up {
+      position: absolute;
+      font-size: 40px;
+      z-index: 45;
+      cursor: pointer;
+    }
+
+    @keyframes glow {
+      0%, 100% { filter: drop-shadow(0 0 5px yellow); }
+      50% { filter: drop-shadow(0 0 20px gold); }
+    }
+
+    .game-over-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 40px;
+      border-radius: 30px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      z-index: 200;
+      border: 6px solid;
+      max-width: 90%;
+      max-height: 80%;
+      overflow-y: auto;
+    }
+
+    .game-over-modal h1 {
+      font-size: 64px;
+      margin: 0 0 20px 0;
+      text-shadow: 3px 3px 0px rgba(0, 0, 0, 0.2);
+    }
+
+    .game-over-modal .final-score {
+      font-size: 36px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+
+    .game-over-modal button {
+      font-size: 28px;
+      padding: 15px 40px;
+      margin: 10px;
+      border: none;
+      border-radius: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .game-over-modal button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-over-modal button:active {
+      transform: translateY(0);
+    }
+
+    .high-scores-list {
+      margin: 30px 0;
+      text-align: left;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .high-scores-list h2 {
+      text-align: center;
+      font-size: 32px;
+      margin-bottom: 15px;
+    }
+
+    .score-entry {
+      padding: 10px 15px;
+      margin: 8px 0;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: bold;
+      border: 3px solid;
+    }
+
+    .player-name-input {
+      font-size: 24px;
+      padding: 10px 20px;
+      border-radius: 15px;
+      border: 4px solid;
+      font-family: inherit;
+      font-weight: bold;
+      text-align: center;
+      margin: 20px 0;
+      max-width: 300px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(0, 0, 0, 0.1);
+      border-radius: 50%;
+      border-top-color: #000;
+      animation: spin 0.8s linear infinite;
+      margin-left: 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+      .game-title {
+        font-size: 32px;
+      }
+      
+      .score-panel {
+        padding: 10px 15px;
+      }
+      
+      .score-item {
+        font-size: 18px;
+      }
+      
+      .level-indicator {
+        right: 10px;
+        gap: 10px;
+      }
+      
+      .level-dot {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+      
+      .character {
+        width: 60px;
+        height: 60px;
+      }
+      
+      .falling-food {
+        font-size: 40px;
+      }
+      
+      .game-over-modal h1 {
+        font-size: 48px;
+      }
+    }
+
+    .instruction-text {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform: translate(-50%, 50%);
+      font-size: 32px;
+      font-weight: bold;
+      text-align: center;
+      text-shadow: 3px 3px 0px rgba(0, 0, 0, 0.5);
+      animation: fadeInOut 3s ease-in-out infinite;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .shop-button {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      z-index: 100;
+    }
+
+    .shop-button:hover {
+      transform: translateX(-50%) translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .shop-button:active {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .shop-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 40px;
+      border-radius: 30px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      z-index: 200;
+      border: 6px solid;
+      max-width: 90%;
+      max-height: 80%;
+      overflow-y: auto;
+      min-width: 400px;
+    }
+
+    .shop-modal h1 {
+      font-size: 56px;
+      margin: 0 0 20px 0;
+      text-shadow: 3px 3px 0px rgba(0, 0, 0, 0.2);
+    }
+
+    .coins-display {
+      font-size: 32px;
+      font-weight: bold;
+      margin: 15px 0 30px 0;
+      padding: 15px 30px;
+      border-radius: 20px;
+      display: inline-block;
+      border: 4px solid;
+    }
+
+    .shop-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .shop-item {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 20px;
+      border: 4px solid;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shop-item::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+      transform: rotate(45deg);
+      transition: all 0.5s ease;
+    }
+
+    .shop-item:hover {
+      transform: scale(1.08) translateY(-5px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .shop-item:hover::before {
+      left: 100%;
+    }
+
+    .shop-item-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .shop-item-name {
+      font-size: 22px;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    .shop-item-description {
+      font-size: 16px;
+      margin: 10px 0;
+      opacity: 0.8;
+    }
+
+    .shop-item-price {
+      font-size: 24px;
+      font-weight: bold;
+      margin: 15px 0 10px 0;
+    }
+
+    .shop-item button {
+      font-size: 20px;
+      padding: 10px 25px;
+      border: none;
+      border-radius: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+      margin-top: 10px;
+    }
+
+    .shop-item button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .shop-item button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .shop-item.owned {
+      opacity: 0.7;
+      background: rgba(200, 255, 200, 0.3);
+    }
+
+    .owned-badge {
+      display: inline-block;
+      background: #4CAF50;
+      color: white;
+      padding: 5px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .close-shop-button {
+      font-size: 24px;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+      margin-top: 20px;
+    }
+
+    .coins-indicator {
+      position: absolute;
+      top: 20px;
+      right: 200px;
+      font-size: 28px;
+      font-weight: bold;
+      padding: 12px 25px;
+      border-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      z-index: 100;
+      border: 4px solid;
+      transition: transform 0.2s ease;
+    }
+
+    .coins-indicator.coin-earned {
+      animation: coinEarned 0.4s ease-out;
+    }
+
+    @keyframes coinEarned {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2) rotate(10deg); }
+      100% { transform: scale(1); }
+    }
+
+    .streak-meter {
+      position: absolute;
+      top: 120px;
+      left: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 15px 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      border: 4px solid;
+      z-index: 100;
+      min-width: 200px;
+    }
+
+    .streak-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .streak-bar-container {
+      width: 100%;
+      height: 20px;
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .streak-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b6b, #ffd93d);
+      border-radius: 10px;
+      transition: width 0.3s ease;
+      position: relative;
+    }
+
+    .streak-bar.fire {
+      background: linear-gradient(90deg, #ff6b6b, #ff0000);
+      animation: fireGlow 0.5s ease-in-out infinite;
+    }
+
+    @keyframes fireGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(255, 107, 107, 0.5); }
+      50% { box-shadow: 0 0 20px rgba(255, 0, 0, 0.8); }
+    }
+
+    .streak-value {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 5px;
+    }
+
+    .achievement-popup {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: rgba(255, 255, 255, 0.98);
+      padding: 20px 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      border: 4px solid;
+      z-index: 150;
+      text-align: center;
+      animation: achievementPop 2s ease-out forwards;
+      max-width: 400px;
+    }
+
+    @keyframes achievementPop {
+      0% { transform: translate(-50%, -50%) scale(0) rotate(-180deg); opacity: 0; }
+      50% { transform: translate(-50%, -50%) scale(1.2) rotate(10deg); opacity: 1; }
+      70% { transform: translate(-50%, -50%) scale(0.95) rotate(-5deg); }
+      85% { transform: translate(-50%, -50%) scale(1.05) rotate(2deg); }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .achievement-popup .achievement-icon {
+      font-size: 48px;
+      margin-bottom: 8px;
+    }
+
+    .achievement-popup .achievement-text {
+      font-size: 22px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .achievement-popup .achievement-reward {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 768px) {
+      .shop-modal {
+        min-width: 90%;
+        padding: 20px;
+      }
+
+      .shop-items {
+        grid-template-columns: 1fr;
+      }
+
+      .coins-indicator {
+        right: 10px;
+        font-size: 20px;
+        padding: 8px 15px;
+      }
+
+      .shop-button {
+        font-size: 18px;
+        padding: 8px 20px;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="game-container">
+   <div class="night-market-bg">
+    <div class="stars" id="stars"></div>
+    <div class="lantern" style="top: 5%; left: 10%;">
+     🏮
+    </div>
+    <div class="lantern" style="top: 8%; right: 15%; animation-delay: -2s;">
+     🏮
+    </div>
+    <div class="lantern" style="top: 12%; left: 70%; animation-delay: -1s;">
+     🏮
+    </div>
+   </div>
+   <div class="header">
+    <div class="game-title" id="gameTitle">
+     Catch Me! 🎯
+    </div>
+    <div class="score-panel" id="scorePanel">
+     <div class="score-item">
+      <span id="scoreLabel">Score</span>: <span id="scoreValue">0</span>
+     </div>
+     <div class="score-item">
+      <span id="levelLabel">Level</span>: <span id="levelValue">1</span>
+     </div>
+     <div class="lives-container" id="livesContainer"></div>
+    </div>
+   </div><button class="shop-button" id="shopButton">🛒 Shop</button>
+   <div class="coins-indicator" id="coinsIndicator">
+    🪙 <span id="coinsValue">0</span>
+   </div>
+   <div class="streak-meter" id="streakMeter">
+    <div class="streak-title" id="streakTitle">
+     ��� Streak
+    </div>
+    <div class="streak-bar-container">
+     <div class="streak-bar" id="streakBar" style="width: 0%;"></div>
+    </div>
+    <div class="streak-value" id="streakValue">
+     0 / 10
+    </div>
+   </div>
+   <div class="level-indicator" id="levelIndicator"></div>
+   <div class="character" id="character"><img src="https://i.ibb.co/5XzBdkzV/OIG4.jpg" alt="Character" onerror="this.style.display='none'; this.parentElement.textContent='🧑';">
+   </div>
+   <div class="mouth-open" id="mouth">
+    😮
+   </div>
+   <div class="stick" id="stick">
+    🥢
+   </div>
+   <div class="instruction-text" id="instructionText">
+    Click or tap to move! 🎮
+   </div>
+   <div class="food-stall food-stall-left">
+    <div class="food-item">
+     <div class="food-icon">
+      🍜
+     </div>
+     <div class="food-price" id="noodlePrice">
+      +10
+     </div>
+    </div>
+    <div class="food-item">
+     <div class="food-icon">
+      🍢
+     </div>
+     <div class="food-price" id="skewersPrice">
+      +15
+     </div>
+    </div>
+   </div>
+   <div class="food-stall food-stall-right">
+    <div class="food-item">
+     <div class="food-icon">
+      🥟
+     </div>
+     <div class="food-price" id="dumplingsPrice">
+      +20
+     </div>
+    </div>
+    <div class="food-item">
+     <div class="food-icon">
+      🍡
+     </div>
+     <div class="food-price" id="dangoPrice">
+      +25
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: '#1a1a3e',
+      surface_color: '#ffffff',
+      text_color: '#333333',
+      primary_action_color: '#ff6b6b',
+      secondary_action_color: '#4ecdc4',
+      font_family: 'Comic Sans MS',
+      font_size: 16,
+      game_title: 'Catch Me! 🎯',
+      score_label: 'Score',
+      level_label: 'Level',
+      game_over_text: 'Game Over! 🎮',
+      play_again_text: 'Play Again 🔄',
+      high_scores_text: 'High Scores 🏆'
+    };
+
+    // Game state
+    let gameState = {
+      score: 0,
+      level: 1,
+      lives: 3,
+      combo: 0,
+      isPlaying: false,
+      characterPosition: 50,
+      fallingItems: [],
+      powerUps: [],
+      spawnInterval: null,
+      difficultyMultiplier: 1,
+      hasPowerUp: false,
+      powerUpEndTime: 0,
+      coins: 0,
+      streak: 0,
+      maxStreak: 0,
+      achievementsUnlocked: [],
+      activePowerUps: new Set(),
+      currentLocation: 'night_market',
+      ownedLocations: ['night_market'],
+      upgrades: {
+        extraLife: false,
+        biggerCatchArea: false,
+        coinMultiplier: false,
+        slowMotion: false,
+        luckyCharm: false,
+        magneticField: false
+      }
+    };
+
+    const achievements = [
+      { id: 'first_catch', name: 'First Bite', description: 'Catch your first food', reward: 10, icon: '🍜' },
+      { id: 'streak_5', name: 'Hot Streak', description: 'Get a 5 catch streak', reward: 25, icon: '🔥' },
+      { id: 'streak_10', name: 'On Fire!', description: 'Get a 10 catch streak', reward: 50, icon: '🔥🔥' },
+      { id: 'score_500', name: 'Rising Star', description: 'Reach 500 points', reward: 30, icon: '⭐' },
+      { id: 'score_1000', name: 'Master Chef', description: 'Reach 1000 points', reward: 75, icon: '👨‍🍳' },
+      { id: 'level_3', name: 'Getting Good', description: 'Reach Level 3', reward: 40, icon: '📈' },
+      { id: 'level_5', name: 'Legendary', description: 'Reach Level 5', reward: 100, icon: '👑' },
+      { id: 'survivor', name: 'Close Call', description: 'Survive with 1 heart', reward: 35, icon: '��' },
+      { id: 'perfectionist', name: 'Perfectionist', description: 'Reach Level 3 without losing a life', reward: 80, icon: '💎' }
+    ];
+
+    const foodTypes = [
+      { emoji: '🍜', points: 10, probability: 0.3 },
+      { emoji: '🍢', points: 15, probability: 0.25 },
+      { emoji: '🥟', points: 20, probability: 0.2 },
+      { emoji: '🍡', points: 25, probability: 0.15 },
+      { emoji: '����', points: 30, probability: 0.1 }
+    ];
+
+    const badItems = [
+      { emoji: '🔥', damage: 1, type: 'fire' },
+      { emoji: '💀', damage: 1, type: 'poison' },
+      { emoji: '💣', damage: 2, type: 'bomb' }
+    ];
+
+    const powerUpTypes = [
+      { emoji: '⭐', type: 'shield', duration: 5000 },
+      { emoji: '💎', type: 'double', duration: 8000 },
+      { emoji: '🌟', type: 'slow', duration: 6000 },
+      { emoji: '⚡', type: 'lightning', duration: 4000 },
+      { emoji: '🎰', type: 'jackpot', duration: 3000 }
+    ];
+
+    let highScores = [];
+
+    // Initialize stars
+    function createStars() {
+      const starsContainer = document.getElementById('stars');
+      for (let i = 0; i < 50; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 60 + '%';
+        star.style.width = Math.random() * 3 + 1 + 'px';
+        star.style.height = star.style.width;
+        star.style.animationDelay = Math.random() * 3 + 's';
+        starsContainer.appendChild(star);
+      }
+    }
+
+    // Initialize lives display
+    function updateLivesDisplay() {
+      const livesContainer = document.getElementById('livesContainer');
+      livesContainer.innerHTML = '';
+      const maxLives = gameState.upgrades?.extraLife ? 4 : 3;
+      for (let i = 0; i < maxLives; i++) {
+        const heart = document.createElement('span');
+        heart.className = 'heart';
+        if (i >= gameState.lives) {
+          heart.classList.add('lost');
+        }
+        heart.innerHTML = '❤️';
+        livesContainer.appendChild(heart);
+      }
+    }
+
+    // Initialize level indicator
+    function updateLevelIndicator() {
+      const levelIndicator = document.getElementById('levelIndicator');
+      levelIndicator.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'level-dot';
+        dot.textContent = i;
+        
+        if (i === gameState.level) {
+          dot.classList.add('active');
+          dot.style.background = window.elementSdk?.config?.primary_action_color || defaultConfig.primary_action_color;
+          dot.style.borderColor = window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color;
+          dot.style.color = window.elementSdk?.config?.surface_color || defaultConfig.surface_color;
+        } else if (i < gameState.level) {
+          dot.classList.add('completed');
+          dot.style.background = window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color;
+          dot.style.borderColor = window.elementSdk?.config?.primary_action_color || defaultConfig.primary_action_color;
+          dot.style.color = window.elementSdk?.config?.surface_color || defaultConfig.surface_color;
+        } else {
+          dot.style.background = window.elementSdk?.config?.surface_color || defaultConfig.surface_color;
+          dot.style.borderColor = window.elementSdk?.config?.text_color || defaultConfig.text_color;
+          dot.style.color = window.elementSdk?.config?.text_color || defaultConfig.text_color;
+        }
+        
+        levelIndicator.appendChild(dot);
+      }
+    }
+
+    // Move character
+    function moveCharacter(clientX) {
+      const container = document.querySelector('.game-container');
+      const character = document.getElementById('character');
+      const stick = document.getElementById('stick');
+      const containerWidth = container.offsetWidth;
+      const characterWidth = character.offsetWidth;
+      
+      let newPosition = (clientX / containerWidth) * 100;
+      newPosition = Math.max(5, Math.min(95, newPosition));
+      
+      gameState.characterPosition = newPosition;
+      character.style.left = newPosition + '%';
+      stick.style.left = newPosition + '%';
+      stick.style.bottom = '140px';
+      
+      // Hide instruction text after first interaction
+      const instructionText = document.getElementById('instructionText');
+      if (instructionText) {
+        instructionText.style.display = 'none';
+      }
+    }
+
+    // Spawn falling food
+    function spawnFood() {
+      if (!gameState.isPlaying) return;
+      
+      // Decide if spawning bad item (increases with level)
+      const badItemChance = Math.min(0.3, 0.1 + (gameState.level * 0.04));
+      const isBadItem = Math.random() < badItemChance;
+      
+      const foodElement = document.createElement('div');
+      foodElement.className = 'falling-food';
+      
+      let foodData;
+      
+      if (isBadItem) {
+        const badItem = badItems[Math.floor(Math.random() * badItems.length)];
+        foodElement.textContent = badItem.emoji;
+        foodElement.classList.add('bad');
+        
+        foodData = {
+          element: foodElement,
+          points: 0,
+          damage: badItem.damage,
+          type: badItem.type,
+          isBad: true,
+          startTime: Date.now(),
+          duration: 0
+        };
+      } else {
+        const random = Math.random();
+        let cumulativeProbability = 0;
+        let selectedFood = foodTypes[0];
+        
+        for (const food of foodTypes) {
+          cumulativeProbability += food.probability;
+          if (random <= cumulativeProbability) {
+            selectedFood = food;
+            break;
+          }
+        }
+        
+        foodElement.textContent = selectedFood.emoji;
+        foodElement.classList.add('good');
+        
+        foodData = {
+          element: foodElement,
+          points: selectedFood.points,
+          isBad: false,
+          startTime: Date.now(),
+          duration: 0
+        };
+      }
+      
+      foodElement.style.left = Math.random() * 90 + 5 + '%';
+      foodElement.style.top = '-50px';
+      
+      let duration = Math.max(3000, 6000 - (gameState.level * 500)) / gameState.difficultyMultiplier;
+      
+      // Apply slow motion upgrade
+      if (gameState.upgrades.slowMotion) {
+        duration *= 1.2;
+      }
+      
+      foodData.duration = duration;
+      foodElement.style.animation = `fall ${duration}ms linear`;
+      
+      gameState.fallingItems.push(foodData);
+      document.querySelector('.game-container').appendChild(foodElement);
+      
+      foodElement.addEventListener('click', () => {
+        if (foodData.isBad) {
+          catchBadItem(foodData);
+        } else {
+          catchFood(foodData);
+        }
+      });
+      
+      setTimeout(() => {
+        if (foodElement.parentNode) {
+          if (foodData.isBad) {
+            // Bad items disappear without penalty if not caught
+            foodElement.remove();
+            const index = gameState.fallingItems.indexOf(foodData);
+            if (index > -1) {
+              gameState.fallingItems.splice(index, 1);
+            }
+          } else {
+            missFood(foodData);
+          }
+        }
+      }, duration);
+    }
+
+    // Spawn power-up
+    function spawnPowerUp() {
+      if (!gameState.isPlaying || Math.random() > 0.3) return;
+      
+      const powerUp = powerUpTypes[Math.floor(Math.random() * powerUpTypes.length)];
+      const powerUpElement = document.createElement('div');
+      powerUpElement.className = 'power-up';
+      powerUpElement.textContent = powerUp.emoji;
+      powerUpElement.style.left = Math.random() * 90 + 5 + '%';
+      powerUpElement.style.top = '-50px';
+      
+      const duration = 5000;
+      powerUpElement.style.animation = `fall ${duration}ms linear, glow 1s ease-in-out infinite`;
+      
+      const powerUpData = {
+        element: powerUpElement,
+        type: powerUp.type,
+        duration: powerUp.duration,
+        startTime: Date.now(),
+        fallDuration: duration
+      };
+      
+      gameState.powerUps.push(powerUpData);
+      document.querySelector('.game-container').appendChild(powerUpElement);
+      
+      powerUpElement.addEventListener('click', () => catchPowerUp(powerUpData));
+      
+      setTimeout(() => {
+        if (powerUpElement.parentNode) {
+          powerUpElement.remove();
+          const index = gameState.powerUps.indexOf(powerUpData);
+          if (index > -1) {
+            gameState.powerUps.splice(index, 1);
+          }
+        }
+      }, duration);
+    }
+
+    // Show coin animation
+    function showCoinAnimation(element, coinsEarned) {
+      // Main coin popup
+      const coinPopup = document.createElement('div');
+      coinPopup.className = 'coin-popup';
+      coinPopup.textContent = `+${coinsEarned} 🪙`;
+      coinPopup.style.left = element.style.left;
+      coinPopup.style.top = element.offsetTop + 'px';
+      
+      document.querySelector('.game-container').appendChild(coinPopup);
+      setTimeout(() => coinPopup.remove(), 1200);
+
+      // Coin burst effect
+      for (let i = 0; i < 5; i++) {
+        const burst = document.createElement('div');
+        burst.className = 'coin-burst';
+        burst.textContent = '���';
+        burst.style.left = element.offsetLeft + 'px';
+        burst.style.top = element.offsetTop + 'px';
+        
+        const angle = (Math.PI * 2 * i) / 5;
+        const distance = 40 + Math.random() * 20;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance;
+        
+        burst.style.setProperty('--tx', `${tx}px`);
+        burst.style.setProperty('--ty', `${ty}px`);
+        
+        document.querySelector('.game-container').appendChild(burst);
+        setTimeout(() => burst.remove(), 800);
+      }
+
+      // Animate coins indicator
+      const coinsIndicator = document.getElementById('coinsIndicator');
+      coinsIndicator.classList.add('coin-earned');
+      setTimeout(() => coinsIndicator.classList.remove('coin-earned'), 400);
+    }
+
+    // Catch bad item
+    function catchBadItem(foodData) {
+      if (!gameState.isPlaying || !foodData.element.parentNode) return;
+      
+      // Check for shield
+      if (gameState.activePowerUps.has('shield')) {
+        showMessage('🛡️ Shield Protected!');
+        createSparkles(foodData.element);
+        foodData.element.remove();
+        const index = gameState.fallingItems.indexOf(foodData);
+        if (index > -1) {
+          gameState.fallingItems.splice(index, 1);
+        }
+        return;
+      }
+      
+      // Take damage
+      gameState.lives -= foodData.damage;
+      gameState.streak = 0;
+      updateLivesDisplay();
+      updateStreakMeter();
+      
+      // Visual feedback
+      const character = document.getElementById('character');
+      character.style.filter = 'brightness(0.5) saturate(0)';
+      setTimeout(() => {
+        character.style.filter = '';
+      }, 300);
+      
+      showMessage(`💥 -${foodData.damage} ${foodData.damage > 1 ? 'Hearts' : 'Heart'}!`);
+      
+      foodData.element.remove();
+      const index = gameState.fallingItems.indexOf(foodData);
+      if (index > -1) {
+        gameState.fallingItems.splice(index, 1);
+      }
+      
+      if (gameState.lives <= 0) {
+        endGame();
+      }
+    }
+
+    // Catch food
+    function catchFood(foodData) {
+      if (!gameState.isPlaying || !foodData.element.parentNode) return;
+      
+      const character = document.getElementById('character');
+      const mouth = document.getElementById('mouth');
+      
+      character.classList.add('catching');
+      setTimeout(() => character.classList.remove('catching'), 300);
+      
+      // Show eating mouth animation
+      mouth.classList.add('eating');
+      mouth.style.left = character.style.left;
+      mouth.style.bottom = '90px';
+      setTimeout(() => mouth.classList.remove('eating'), 300);
+      
+      gameState.combo++;
+      gameState.streak++;
+      
+      if (gameState.streak > gameState.maxStreak) {
+        gameState.maxStreak = gameState.streak;
+      }
+      
+      updateStreakMeter();
+      checkAchievements();
+      
+      let points = foodData.points;
+      
+      // Apply multipliers
+      if (gameState.activePowerUps.has('double')) {
+        points *= 2;
+      }
+      
+      if (gameState.activePowerUps.has('jackpot')) {
+        points *= 3;
+      }
+      
+      if (gameState.combo >= 5) {
+        points *= 1.5;
+        showComboIndicator();
+      }
+      
+      // Streak bonus
+      if (gameState.streak >= 10) {
+        points *= 2;
+      } else if (gameState.streak >= 5) {
+        points *= 1.5;
+      }
+      
+      gameState.score += Math.floor(points);
+      
+      // Award coins
+      let coinsEarned = 1;
+      if (gameState.upgrades.coinMultiplier) {
+        coinsEarned = 2;
+      }
+      if (gameState.activePowerUps.has('jackpot')) {
+        coinsEarned *= 2;
+      }
+      gameState.coins += coinsEarned;
+      updateScore();
+      
+      showPointsPopup(foodData.element, points);
+      showCoinAnimation(foodData.element, coinsEarned);
+      createSparkles(foodData.element);
+      
+      foodData.element.remove();
+      const index = gameState.fallingItems.indexOf(foodData);
+      if (index > -1) {
+        gameState.fallingItems.splice(index, 1);
+      }
+      
+      checkLevelUp();
+    }
+
+    // Catch power-up
+    function catchPowerUp(powerUpData) {
+      if (!gameState.isPlaying || !powerUpData.element.parentNode) return;
+      
+      gameState.hasPowerUp = true;
+      gameState.powerUpEndTime = Date.now() + powerUpData.duration;
+      gameState.activePowerUps.add(powerUpData.type);
+      
+      if (powerUpData.type === 'shield') {
+        showMessage('🛡️ Shield Active!');
+      } else if (powerUpData.type === 'double') {
+        showMessage('💎 Double Points!');
+      } else if (powerUpData.type === 'slow') {
+        gameState.difficultyMultiplier = 0.5;
+        showMessage('🌟 Slow Motion!');
+      } else if (powerUpData.type === 'lightning') {
+        showMessage('⚡ Lightning Speed!');
+        // Clear all good food items on screen
+        gameState.fallingItems.filter(item => !item.isBad).forEach(item => {
+          if (item.element.parentNode) {
+            gameState.score += item.points;
+            gameState.coins += 1;
+            createSparkles(item.element);
+            item.element.remove();
+          }
+        });
+        gameState.fallingItems = gameState.fallingItems.filter(item => item.isBad);
+        updateScore();
+      } else if (powerUpData.type === 'jackpot') {
+        showMessage('🎰 JACKPOT! 3x Points & Coins!');
+      }
+      
+      setTimeout(() => {
+        gameState.activePowerUps.delete(powerUpData.type);
+        if (powerUpData.type === 'slow') {
+          gameState.difficultyMultiplier = 1;
+        }
+      }, powerUpData.duration);
+      
+      createSparkles(powerUpData.element);
+      
+      powerUpData.element.remove();
+      const index = gameState.powerUps.indexOf(powerUpData);
+      if (index > -1) {
+        gameState.powerUps.splice(index, 1);
+      }
+    }
+
+    // Update streak meter
+    function updateStreakMeter() {
+      const streakBar = document.getElementById('streakBar');
+      const streakValue = document.getElementById('streakValue');
+      
+      if (!streakBar || !streakValue) return;
+      
+      const percentage = Math.min(100, (gameState.streak / 10) * 100);
+      streakBar.style.width = percentage + '%';
+      streakValue.textContent = `${gameState.streak} / 10`;
+      
+      if (gameState.streak >= 10) {
+        streakBar.classList.add('fire');
+      } else {
+        streakBar.classList.remove('fire');
+      }
+      
+      const config = window.elementSdk?.config || defaultConfig;
+      const streakMeter = document.getElementById('streakMeter');
+      if (streakMeter) {
+        streakMeter.style.borderColor = gameState.streak >= 5 ? config.primary_action_color : config.secondary_action_color;
+      }
+    }
+
+    // Check achievements
+    function checkAchievements() {
+      achievements.forEach(achievement => {
+        if (gameState.achievementsUnlocked.includes(achievement.id)) return;
+        
+        let unlocked = false;
+        
+        switch (achievement.id) {
+          case 'first_catch':
+            unlocked = gameState.score > 0;
+            break;
+          case 'streak_5':
+            unlocked = gameState.streak >= 5;
+            break;
+          case 'streak_10':
+            unlocked = gameState.streak >= 10;
+            break;
+          case 'score_500':
+            unlocked = gameState.score >= 500;
+            break;
+          case 'score_1000':
+            unlocked = gameState.score >= 1000;
+            break;
+          case 'level_3':
+            unlocked = gameState.level >= 3;
+            break;
+          case 'level_5':
+            unlocked = gameState.level >= 5;
+            break;
+          case 'survivor':
+            unlocked = gameState.lives === 1 && gameState.score > 100;
+            break;
+          case 'perfectionist':
+            const maxLives = gameState.upgrades?.extraLife ? 4 : 3;
+            unlocked = gameState.level >= 3 && gameState.lives === maxLives;
+            break;
+        }
+        
+        if (unlocked) {
+          gameState.achievementsUnlocked.push(achievement.id);
+          showAchievement(achievement);
+          gameState.coins += achievement.reward;
+          updateScore();
+        }
+      });
+    }
+
+    // Show achievement
+    function showAchievement(achievement) {
+      const config = window.elementSdk?.config || defaultConfig;
+      const achievementPopup = document.createElement('div');
+      achievementPopup.className = 'achievement-popup';
+      achievementPopup.style.borderColor = config.primary_action_color;
+      
+      achievementPopup.innerHTML = `
+        <div class="achievement-icon">${achievement.icon}</div>
+        <div class="achievement-text" style="color: ${config.primary_action_color};">Achievement!</div>
+        <div style="font-size: 18px; color: ${config.text_color}; margin: 5px 0; font-weight: bold;">${achievement.name}</div>
+        <div class="achievement-reward" style="color: ${config.secondary_action_color};">+${achievement.reward} 🪙</div>
+      `;
+      
+      document.querySelector('.game-container').appendChild(achievementPopup);
+      
+      setTimeout(() => {
+        achievementPopup.style.animation = 'none';
+        achievementPopup.style.opacity = '0';
+        achievementPopup.style.transition = 'opacity 0.5s ease';
+        setTimeout(() => achievementPopup.remove(), 500);
+      }, 3500);
+    }
+
+    // Miss food
+    function missFood(foodData) {
+      if (!gameState.isPlaying) return;
+      
+      foodData.element.remove();
+      const index = gameState.fallingItems.indexOf(foodData);
+      if (index > -1) {
+        gameState.fallingItems.splice(index, 1);
+      }
+      
+      gameState.combo = 0;
+      gameState.streak = 0;
+      updateStreakMeter();
+      
+      if (gameState.activePowerUps.has('shield')) {
+        showMessage('������️ Shield Protected!');
+        return;
+      }
+      
+      gameState.lives--;
+      updateLivesDisplay();
+      checkAchievements();
+      
+      if (gameState.lives <= 0) {
+        endGame();
+      }
+    }
+
+    // Show points popup
+    function showPointsPopup(element, points) {
+      const popup = document.createElement('div');
+      popup.className = 'points-popup';
+      popup.textContent = '+' + Math.floor(points);
+      popup.style.left = element.style.left;
+      popup.style.top = element.offsetTop + 'px';
+      popup.style.color = window.elementSdk?.config?.primary_action_color || defaultConfig.primary_action_color;
+      
+      document.querySelector('.game-container').appendChild(popup);
+      
+      setTimeout(() => popup.remove(), 1000);
+    }
+
+    // Show combo indicator
+    function showComboIndicator() {
+      const combo = document.createElement('div');
+      combo.className = 'combo-indicator';
+      combo.textContent = `${gameState.combo}x COMBO! 🔥`;
+      combo.style.color = window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      document.querySelector('.game-container').appendChild(combo);
+      
+      setTimeout(() => combo.remove(), 600);
+    }
+
+    // Create sparkles
+    function createSparkles(element) {
+      for (let i = 0; i < 5; i++) {
+        const sparkle = document.createElement('div');
+        sparkle.className = 'sparkle';
+        sparkle.textContent = '✨';
+        sparkle.style.left = element.offsetLeft + Math.random() * 50 - 25 + 'px';
+        sparkle.style.top = element.offsetTop + Math.random() * 50 - 25 + 'px';
+        sparkle.style.animationDelay = Math.random() * 0.5 + 's';
+        
+        document.querySelector('.game-container').appendChild(sparkle);
+        
+        setTimeout(() => sparkle.remove(), 1500);
+      }
+    }
+
+    // Show message
+    function showMessage(text) {
+      const message = document.createElement('div');
+      message.className = 'combo-indicator';
+      message.textContent = text;
+      message.style.color = window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color;
+      
+      document.querySelector('.game-container').appendChild(message);
+      
+      setTimeout(() => message.remove(), 2000);
+    }
+
+    // Show shop modal
+    let currentShopTab = 'upgrades'; // Track current tab outside modal
+    
+    function showShopModal() {
+      const wasPlaying = gameState.isPlaying;
+      if (wasPlaying) {
+        gameState.isPlaying = false;
+        if (gameState.spawnInterval) {
+          clearInterval(gameState.spawnInterval);
+        }
+      }
+
+      const modal = document.createElement('div');
+      modal.className = 'shop-modal';
+      modal.id = 'shopModal';
+      
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      modal.style.background = config.surface_color;
+      modal.style.borderColor = config.primary_action_color;
+
+      const shopTabs = ['upgrades', 'locations'];
+
+      const shopItems = [
+        {
+          id: 'extraLife',
+          icon: '❤️',
+          name: 'Extra Life',
+          description: 'Start with 4 hearts instead of 3',
+          price: 150,
+          tier: 'common',
+          owned: gameState.upgrades.extraLife,
+          category: 'upgrades'
+        },
+        {
+          id: 'coinMultiplier',
+          icon: '🪙',
+          name: 'Coin Doubler',
+          description: 'Earn 2 coins per catch',
+          price: 250,
+          tier: 'common',
+          owned: gameState.upgrades.coinMultiplier,
+          category: 'upgrades'
+        },
+        {
+          id: 'slowMotion',
+          icon: '⏱️',
+          name: 'Slow Motion',
+          description: 'Food falls 20% slower',
+          price: 350,
+          tier: 'rare',
+          owned: gameState.upgrades.slowMotion,
+          category: 'upgrades'
+        },
+        {
+          id: 'luckyCharm',
+          icon: '🍀',
+          name: 'Lucky Charm',
+          description: 'Double power-up spawn rate',
+          price: 450,
+          tier: 'rare',
+          owned: gameState.upgrades.luckyCharm,
+          category: 'upgrades'
+        },
+        {
+          id: 'biggerCatchArea',
+          icon: '🎯',
+          name: 'Magnet',
+          description: 'Catch items from further away',
+          price: 600,
+          tier: 'epic',
+          owned: gameState.upgrades.biggerCatchArea,
+          category: 'upgrades'
+        },
+        {
+          id: 'magneticField',
+          icon: '🧲',
+          name: 'Super Magnet',
+          description: 'Auto-catch nearby food',
+          price: 800,
+          tier: 'legendary',
+          owned: gameState.upgrades.magneticField,
+          category: 'upgrades'
+        }
+      ];
+
+      const locationItems = [
+        {
+          id: 'night_market',
+          icon: '🏮',
+          name: 'Night Market',
+          description: 'Classic Asian night market vibes',
+          price: 0,
+          tier: 'common',
+          owned: true,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #1a1a3e 0%, #2d1b4e 50%, #4a2f5f 100%)',
+            decoration: '🏮'
+          }
+        },
+        {
+          id: 'beach',
+          icon: '🏖️',
+          name: 'Tropical Beach',
+          description: 'Sunny beach paradise',
+          price: 2000,
+          tier: 'common',
+          owned: gameState.ownedLocations?.includes('beach') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #87CEEB 0%, #F0E68C 50%, #DEB887 100%)',
+            decoration: '🌴'
+          }
+        },
+        {
+          id: 'city',
+          icon: '🏙️',
+          name: 'Downtown City',
+          description: 'Modern urban skyline',
+          price: 3000,
+          tier: 'rare',
+          owned: gameState.ownedLocations?.includes('city') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #2C3E50 0%, #34495E 50%, #4A5F7F 100%)',
+            decoration: '🏢'
+          }
+        },
+        {
+          id: 'space',
+          icon: '🌌',
+          name: 'Outer Space',
+          description: 'Cosmic adventure among stars',
+          price: 4500,
+          tier: 'epic',
+          owned: gameState.ownedLocations?.includes('space') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #0a0e27 0%, #1a1a4e 50%, #2a1a5e 100%)',
+            decoration: '🪐'
+          }
+        },
+        {
+          id: 'candy',
+          icon: '🍭',
+          name: 'Candy Land',
+          description: 'Sweet and colorful world',
+          price: 5000,
+          tier: 'epic',
+          owned: gameState.ownedLocations?.includes('candy') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #FFB6D9 0%, #FFC8DD 50%, #FFDEE9 100%)',
+            decoration: '🍬'
+          }
+        },
+        {
+          id: 'underwater',
+          icon: '🌊',
+          name: 'Deep Ocean',
+          description: 'Mysterious underwater realm',
+          price: 6000,
+          tier: 'legendary',
+          owned: gameState.ownedLocations?.includes('underwater') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #001f3f 0%, #003d5c 50%, #005f73 100%)',
+            decoration: '🐠'
+          }
+        },
+        {
+          id: 'volcano',
+          icon: '🌋',
+          name: 'Volcano Island',
+          description: 'Hot and fiery environment',
+          price: 7500,
+          tier: 'legendary',
+          owned: gameState.ownedLocations?.includes('volcano') || false,
+          category: 'locations',
+          theme: {
+            background: 'linear-gradient(180deg, #8B0000 0%, #B22222 50%, #DC143C 100%)',
+            decoration: '🔥'
+          }
+        }
+      ];
+
+      const allItems = [...shopItems, ...locationItems];
+      const itemsToShow = allItems.filter(item => item.category === currentShopTab);
+
+      const tierColors = {
+        common: '#95a5a6',
+        rare: '#3498db',
+        epic: '#9b59b6',
+        legendary: '#f39c12'
+      };
+
+      let tabButtonsHTML = '';
+      shopTabs.forEach(tab => {
+        const isActive = tab === currentShopTab;
+        const tabColor = isActive ? config.primary_action_color : config.secondary_action_color;
+        const tabBg = isActive ? tabColor : `${tabColor}30`;
+        const tabText = tab.charAt(0).toUpperCase() + tab.slice(1);
+        const tabIcon = tab === 'upgrades' ? '⚡' : '🗺️';
+        
+        tabButtonsHTML += `
+          <button class="shop-tab-btn" data-tab="${tab}" style="
+            background: ${tabBg};
+            color: ${isActive ? config.surface_color : config.text_color};
+            border: 3px solid ${tabColor};
+            font-size: 20px;
+            padding: 12px 30px;
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            flex: 1;
+          ">
+            ${tabIcon} ${tabText}
+          </button>
+        `;
+      });
+
+      let itemsHTML = '';
+      itemsToShow.forEach(item => {
+        const canAfford = gameState.coins >= item.price;
+        const buttonDisabled = item.owned || !canAfford ? 'disabled' : '';
+        const itemClass = item.owned ? 'shop-item owned' : 'shop-item';
+        const tierColor = tierColors[item.tier] || config.secondary_action_color;
+        const tierName = item.tier.charAt(0).toUpperCase() + item.tier.slice(1);
+        
+        let actionButton = '';
+        if (item.category === 'locations') {
+          if (item.owned) {
+            const isActive = gameState.currentLocation === item.id;
+            if (isActive) {
+              actionButton = '<div class="owned-badge" style="background: #4CAF50;">✅ ACTIVE</div>';
+            } else {
+              actionButton = `<button data-location="${item.id}" class="select-location-btn" style="background: ${config.secondary_action_color}; color: white; font-size: 20px; padding: 10px 25px; border: none; border-radius: 15px; font-weight: bold; cursor: pointer; font-family: inherit; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); transition: transform 0.2s ease; margin-top: 10px;">🎯 Select</button>`;
+            }
+          } else {
+            actionButton = `<button ${buttonDisabled} data-upgrade="${item.id}" data-price="${item.price}" data-category="locations" class="buy-button" style="background: ${tierColor}; color: white; font-size: 20px; padding: 10px 25px; border: none; border-radius: 15px; font-weight: bold; cursor: pointer; font-family: inherit; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); margin-top: 10px;">
+              ${canAfford ? '🛒 Buy Now' : '❌ Not Enough Coins'}
+            </button>`;
+          }
+        } else {
+          actionButton = item.owned ? 
+            '<div class="owned-badge">✅ OWNED</div>' : 
+            `<button ${buttonDisabled} data-upgrade="${item.id}" data-price="${item.price}" data-category="upgrades" class="buy-button" style="background: ${tierColor}; color: white; font-size: 20px; padding: 10px 25px; border: none; border-radius: 15px; font-weight: bold; cursor: pointer; font-family: inherit; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); margin-top: 10px;">
+              ${canAfford ? '🛒 Buy Now' : '❌ Not Enough Coins'}
+            </button>`;
+        }
+        
+        itemsHTML += `
+          <div class="${itemClass}" style="border-color: ${tierColor}; border-width: 3px;">
+            <div style="font-size: 12px; font-weight: bold; color: ${tierColor}; text-transform: uppercase; margin-bottom: 5px;">${tierName}</div>
+            <div class="shop-item-icon">${item.icon}</div>
+            <div class="shop-item-name" style="color: ${config.text_color};">${item.name}</div>
+            <div class="shop-item-description" style="color: ${config.text_color};">${item.description}</div>
+            <div class="shop-item-price" style="color: ${tierColor};">🪙 ${item.price}</div>
+            ${actionButton}
+          </div>
+        `;
+      });
+
+      modal.innerHTML = `
+        <h1 style="color: ${config.primary_action_color};">🛒 Shop</h1>
+        <div class="coins-display" style="background: ${config.secondary_action_color}20; border-color: ${config.secondary_action_color}; color: ${config.text_color};">
+          ���� Your Coins: <span id="shopCoinsValue">${gameState.coins}</span>
+        </div>
+        <div style="display: flex; gap: 15px; margin: 20px 0;">
+          ${tabButtonsHTML}
+        </div>
+        <div class="shop-items">
+          ${itemsHTML}
+        </div>
+        <button class="close-shop-button" id="closeShopBtn" style="background: ${config.secondary_action_color}; color: ${config.surface_color};">
+          Close Shop
+        </button>
+      `;
+      
+      document.querySelector('.game-container').appendChild(modal);
+
+      // Add event listeners to tab buttons
+      document.querySelectorAll('.shop-tab-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+          const tab = e.target.dataset.tab;
+          currentShopTab = tab; // Update global tab state
+          modal.remove();
+          showShopModal(); // Recreate modal with new tab
+        });
+      });
+
+      // Add event listeners to buy buttons
+      document.querySelectorAll('.buy-button').forEach(button => {
+        button.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const upgradeId = e.currentTarget.dataset.upgrade;
+          const price = parseInt(e.currentTarget.dataset.price);
+          if (upgradeId && !isNaN(price)) {
+            buyUpgrade(upgradeId, price);
+          }
+        });
+      });
+
+      // Add event listeners to location select buttons
+      document.querySelectorAll('.select-location-btn').forEach(button => {
+        button.addEventListener('click', (e) => {
+          const locationId = e.target.dataset.location;
+          selectLocation(locationId);
+        });
+      });
+
+      document.getElementById('closeShopBtn').addEventListener('click', () => {
+        modal.remove();
+        if (wasPlaying) {
+          gameState.isPlaying = true;
+          const spawnRate = Math.max(800, 1500 - (gameState.level * 150));
+          gameState.spawnInterval = setInterval(() => {
+            spawnFood();
+            const powerUpChance = gameState.upgrades.luckyCharm ? 0.4 : 0.2;
+            if (Math.random() < powerUpChance) spawnPowerUp();
+          }, spawnRate);
+        }
+      });
+    }
+
+    // Select location
+    function selectLocation(locationId) {
+      gameState.currentLocation = locationId;
+      
+      // Save to localStorage
+      localStorage.setItem('currentLocation', locationId);
+      
+      // Find location theme
+      const locations = [
+        { id: 'night_market', background: 'linear-gradient(180deg, #1a1a3e 0%, #2d1b4e 50%, #4a2f5f 100%)', decoration: '🏮' },
+        { id: 'beach', background: 'linear-gradient(180deg, #87CEEB 0%, #F0E68C 50%, #DEB887 100%)', decoration: '🌴' },
+        { id: 'city', background: 'linear-gradient(180deg, #2C3E50 0%, #34495E 50%, #4A5F7F 100%)', decoration: '🏢' },
+        { id: 'space', background: 'linear-gradient(180deg, #0a0e27 0%, #1a1a4e 50%, #2a1a5e 100%)', decoration: '🪐' },
+        { id: 'candy', background: 'linear-gradient(180deg, #FFB6D9 0%, #FFC8DD 50%, #FFDEE9 100%)', decoration: '🍬' },
+        { id: 'underwater', background: 'linear-gradient(180deg, #001f3f 0%, #003d5c 50%, #005f73 100%)', decoration: '🐠' },
+        { id: 'volcano', background: 'linear-gradient(180deg, #8B0000 0%, #B22222 50%, #DC143C 100%)', decoration: '🔥' }
+      ];
+      
+      const location = locations.find(loc => loc.id === locationId);
+      if (location) {
+        applyLocationTheme(location);
+      }
+      
+      showInlineShopMessage('Location changed! ���️');
+      
+      const modal = document.getElementById('shopModal');
+      if (modal) {
+        modal.remove();
+        showShopModal();
+      }
+    }
+
+    // Apply location theme
+    function applyLocationTheme(location) {
+      const bgElement = document.querySelector('.night-market-bg');
+      if (bgElement) {
+        bgElement.style.background = location.background;
+      }
+      
+      // Update decorations
+      const lanterns = document.querySelectorAll('.lantern');
+      lanterns.forEach(lantern => {
+        lantern.textContent = location.decoration;
+      });
+    }
+
+    // Buy upgrade
+    function buyUpgrade(upgradeId, price) {
+      if (gameState.coins < price) {
+        showInlineShopMessage('Not enough coins! 💰');
+        return;
+      }
+
+      // Check if it's a location
+      const locations = ['beach', 'city', 'space', 'candy', 'underwater', 'volcano'];
+      if (locations.includes(upgradeId)) {
+        // Initialize ownedLocations if needed
+        if (!gameState.ownedLocations) {
+          gameState.ownedLocations = ['night_market'];
+        }
+        
+        if (gameState.ownedLocations.includes(upgradeId)) {
+          showInlineShopMessage('Already owned! ✅');
+          return;
+        }
+        
+        gameState.coins -= price;
+        gameState.ownedLocations.push(upgradeId);
+        updateScore();
+        showInlineShopMessage('Location unlocked! 🗺️');
+        
+        // Save to localStorage
+        localStorage.setItem('ownedLocations', JSON.stringify(gameState.ownedLocations));
+      } else {
+        // It's an upgrade
+        if (gameState.upgrades[upgradeId]) {
+          showInlineShopMessage('Already owned! ✅');
+          return;
+        }
+
+        gameState.coins -= price;
+        gameState.upgrades[upgradeId] = true;
+        updateScore();
+        showInlineShopMessage('Upgrade purchased! 🎉');
+        
+        // Save upgrades to localStorage
+        localStorage.setItem('gameUpgrades', JSON.stringify(gameState.upgrades));
+      }
+      
+      // Close and reopen shop to refresh
+      const modal = document.getElementById('shopModal');
+      if (modal) {
+        modal.remove();
+        showShopModal();
+      }
+    }
+
+    // Show inline shop message
+    function showInlineShopMessage(text) {
+      const existingMsg = document.getElementById('shopMessage');
+      if (existingMsg) existingMsg.remove();
+      
+      const message = document.createElement('div');
+      message.id = 'shopMessage';
+      message.textContent = text;
+      message.style.cssText = `
+        font-size: 24px;
+        font-weight: bold;
+        margin: 15px 0;
+        padding: 15px;
+        border-radius: 15px;
+        background: ${window.elementSdk?.config?.primary_action_color || defaultConfig.primary_action_color};
+        color: ${window.elementSdk?.config?.surface_color || defaultConfig.surface_color};
+      `;
+      
+      const shopModal = document.querySelector('.shop-modal');
+      if (shopModal) {
+        shopModal.insertBefore(message, shopModal.querySelector('.shop-items'));
+      }
+      
+      setTimeout(() => message.remove(), 2000);
+    }
+
+    // Update score display
+    function updateScore() {
+      document.getElementById('scoreValue').textContent = gameState.score;
+      document.getElementById('levelValue').textContent = gameState.level;
+      document.getElementById('coinsValue').textContent = gameState.coins;
+    }
+
+    // Check level up
+    function checkLevelUp() {
+      const newLevel = Math.min(5, Math.floor(gameState.score / 200) + 1);
+      if (newLevel > gameState.level) {
+        gameState.level = newLevel;
+        updateLevelIndicator();
+        showMessage(`🎊 Level ${gameState.level}!`);
+        
+        // Clear spawn interval and create new one with faster rate
+        if (gameState.spawnInterval) {
+          clearInterval(gameState.spawnInterval);
+        }
+        const spawnRate = Math.max(800, 1500 - (gameState.level * 150));
+        gameState.spawnInterval = setInterval(() => {
+          spawnFood();
+          if (Math.random() < 0.2) spawnPowerUp();
+        }, spawnRate);
+      }
+    }
+
+    // Start game
+    function startGame() {
+      // Load saved data from localStorage
+      const savedUpgrades = localStorage.getItem('gameUpgrades');
+      const savedLocations = localStorage.getItem('ownedLocations');
+      const savedCurrentLocation = localStorage.getItem('currentLocation');
+      
+      const previousUpgrades = savedUpgrades ? JSON.parse(savedUpgrades) : (gameState.upgrades || {});
+      const previousOwnedLocations = savedLocations ? JSON.parse(savedLocations) : (gameState.ownedLocations || ['night_market']);
+      const previousLocation = savedCurrentLocation || (gameState.currentLocation || 'night_market');
+      
+      const startingLives = previousUpgrades?.extraLife ? 4 : 3;
+      const previousCoins = gameState.coins || 0;
+      const previousAchievements = gameState.achievementsUnlocked || [];
+      
+      gameState = {
+        score: 0,
+        level: 1,
+        lives: startingLives,
+        combo: 0,
+        isPlaying: true,
+        characterPosition: 50,
+        fallingItems: [],
+        powerUps: [],
+        spawnInterval: null,
+        difficultyMultiplier: 1,
+        hasPowerUp: false,
+        powerUpEndTime: 0,
+        coins: previousCoins,
+        streak: 0,
+        maxStreak: 0,
+        achievementsUnlocked: previousAchievements,
+        activePowerUps: new Set(),
+        currentLocation: previousLocation,
+        ownedLocations: previousOwnedLocations,
+        upgrades: previousUpgrades
+      };
+      
+      // Reapply location theme
+      const locations = [
+        { id: 'night_market', background: 'linear-gradient(180deg, #1a1a3e 0%, #2d1b4e 50%, #4a2f5f 100%)', decoration: '🏮' },
+        { id: 'beach', background: 'linear-gradient(180deg, #87CEEB 0%, #F0E68C 50%, #DEB887 100%)', decoration: '🌴' },
+        { id: 'city', background: 'linear-gradient(180deg, #2C3E50 0%, #34495E 50%, #4A5F7F 100%)', decoration: '🏢' },
+        { id: 'space', background: 'linear-gradient(180deg, #0a0e27 0%, #1a1a4e 50%, #2a1a5e 100%)', decoration: '🪐' },
+        { id: 'candy', background: 'linear-gradient(180deg, #FFB6D9 0%, #FFC8DD 50%, #FFDEE9 100%)', decoration: '🍬' },
+        { id: 'underwater', background: 'linear-gradient(180deg, #001f3f 0%, #003d5c 50%, #005f73 100%)', decoration: '🐠' },
+        { id: 'volcano', background: 'linear-gradient(180deg, #8B0000 0%, #B22222 50%, #DC143C 100%)', decoration: '🔥' }
+      ];
+      const currentLoc = locations.find(loc => loc.id === previousLocation);
+      if (currentLoc) {
+        applyLocationTheme(currentLoc);
+      }
+      
+      // Clear any existing falling items
+      document.querySelectorAll('.falling-food, .power-up, .achievement-popup').forEach(el => el.remove());
+      
+      updateScore();
+      updateLivesDisplay();
+      updateLevelIndicator();
+      updateStreakMeter();
+      
+      const instructionText = document.getElementById('instructionText');
+      if (instructionText) {
+        instructionText.style.display = 'block';
+      }
+      
+      gameState.spawnInterval = setInterval(() => {
+        spawnFood();
+        const powerUpChance = gameState.upgrades.luckyCharm ? 0.4 : 0.2;
+        if (Math.random() < powerUpChance) spawnPowerUp();
+      }, 1500);
+    }
+
+    // End game
+    function endGame() {
+      gameState.isPlaying = false;
+      
+      if (gameState.spawnInterval) {
+        clearInterval(gameState.spawnInterval);
+      }
+      
+      // Clear all falling items
+      document.querySelectorAll('.falling-food, .power-up').forEach(el => el.remove());
+      gameState.fallingItems = [];
+      gameState.powerUps = [];
+      
+      showGameOverModal();
+    }
+
+    // Show game over modal
+    function showGameOverModal() {
+      const modal = document.createElement('div');
+      modal.className = 'game-over-modal';
+      modal.id = 'gameOverModal';
+      
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      modal.style.background = config.surface_color;
+      modal.style.borderColor = config.primary_action_color;
+      
+      const coinsEarned = gameState.coins - (parseInt(localStorage.getItem('previousCoins') || '0'));
+      const achievementsThisGame = gameState.achievementsUnlocked.length;
+      
+      const savedName = localStorage.getItem('playerName') || '';
+      const nameHint = savedName ? `(Playing as ${savedName})` : '';
+
+      modal.innerHTML = `
+        <h1 style="color: ${config.primary_action_color};" id="gameOverTitle">${config.game_over_text}</h1>
+        <div class="final-score" style="color: ${config.text_color};">
+          <span id="finalScoreLabel">${config.score_label}</span>: <span id="finalScoreValue">${gameState.score}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 20px 0; font-size: 20px;">
+          <div style="background: ${config.secondary_action_color}20; padding: 15px; border-radius: 15px; border: 3px solid ${config.secondary_action_color};">
+            <div style="color: ${config.text_color};">🪙 Coins Earned</div>
+            <div style="color: ${config.secondary_action_color}; font-size: 32px; font-weight: bold;">${coinsEarned}</div>
+          </div>
+          <div style="background: ${config.primary_action_color}20; padding: 15px; border-radius: 15px; border: 3px solid ${config.primary_action_color};">
+            <div style="color: ${config.text_color};">🔥 Max Streak</div>
+            <div style="color: ${config.primary_action_color}; font-size: 32px; font-weight: bold;">${gameState.maxStreak}</div>
+          </div>
+        </div>
+        ${achievementsThisGame > 0 ? `
+          <div style="background: #f39c1220; padding: 15px; border-radius: 15px; border: 3px solid #f39c12; margin: 15px 0;">
+            <div style="color: ${config.text_color}; font-size: 20px;">🏆 Achievements Unlocked: <strong>${achievementsThisGame}</strong></div>
+          </div>
+        ` : ''}
+        <div style="margin: 20px 0;">
+          <input type="text" class="player-name-input" id="playerNameInput" placeholder="Enter your name" maxlength="20" value="${savedName}" style="border-color: ${config.secondary_action_color}; color: ${config.text_color};">
+          ${savedName ? `<div style="font-size: 14px; color: ${config.text_color}; opacity: 0.7; margin-top: 5px;">Change name or leave blank to use "${savedName}"</div>` : ''}
+        </div>
+        <div>
+          <button id="saveScoreBtn" style="background: ${config.primary_action_color}; color: ${config.surface_color};">
+            Save Score 💾
+          </button>
+        </div>
+        <div class="high-scores-list" id="highScoresList"></div>
+        <button id="playAgainBtn" style="background: ${config.secondary_action_color}; color: ${config.surface_color};" id="playAgainButton">${config.play_again_text}</button>
+      `;
+      
+      document.querySelector('.game-container').appendChild(modal);
+      
+      displayHighScores();
+      
+      document.getElementById('saveScoreBtn').addEventListener('click', saveScore);
+      document.getElementById('playAgainBtn').addEventListener('click', () => {
+        localStorage.setItem('previousCoins', gameState.coins.toString());
+        modal.remove();
+        startGame();
+      });
+      
+      document.getElementById('playerNameInput').focus();
+      document.getElementById('playerNameInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          saveScore();
+        }
+      });
+    }
+
+    // Save score using Data SDK
+    async function saveScore() {
+      let playerName = document.getElementById('playerNameInput').value.trim();
+      
+      // If no name entered, check for saved name
+      if (!playerName) {
+        const savedName = localStorage.getItem('playerName');
+        if (savedName) {
+          playerName = savedName;
+        } else {
+          showInlineMessage('Please enter your name!');
+          return;
+        }
+      } else {
+        // Save the name for future use
+        localStorage.setItem('playerName', playerName);
+      }
+      
+      if (highScores.length >= 999) {
+        showInlineMessage('High score limit reached (999 entries)');
+        return;
+      }
+      
+      const saveBtn = document.getElementById('saveScoreBtn');
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = 'Saving... <span class="loading-spinner"></span>';
+      
+      const result = await window.dataSdk.create({
+        player_name: playerName,
+        score: gameState.score,
+        level: gameState.level,
+        timestamp: new Date().toISOString()
+      });
+      
+      if (result.isOk) {
+        document.getElementById('playerNameInput').value = '';
+        showInlineMessage(`Score saved as ${playerName}! 🎉`);
+        saveBtn.remove();
+      } else {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = 'Save Score 💾';
+        showInlineMessage('Failed to save score. Please try again.');
+      }
+    }
+
+    // Show inline message
+    function showInlineMessage(text) {
+      const existingMsg = document.getElementById('inlineMessage');
+      if (existingMsg) existingMsg.remove();
+      
+      const message = document.createElement('div');
+      message.id = 'inlineMessage';
+      message.textContent = text;
+      message.style.cssText = `
+        font-size: 20px;
+        font-weight: bold;
+        margin: 15px 0;
+        padding: 10px;
+        border-radius: 10px;
+        background: ${window.elementSdk?.config?.secondary_action_color || defaultConfig.secondary_action_color};
+        color: ${window.elementSdk?.config?.surface_color || defaultConfig.surface_color};
+      `;
+      
+      const saveBtn = document.getElementById('saveScoreBtn');
+      if (saveBtn) {
+        saveBtn.parentNode.insertBefore(message, saveBtn.nextSibling);
+      } else {
+        document.querySelector('.game-over-modal').insertBefore(message, document.getElementById('highScoresList'));
+      }
+      
+      setTimeout(() => message.remove(), 3000);
+    }
+
+    // Display high scores
+    function displayHighScores() {
+      const container = document.getElementById('highScoresList');
+      if (!container) return;
+      
+      const config = window.elementSdk?.config || defaultConfig;
+      
+      if (highScores.length === 0) {
+        container.innerHTML = `<p style="text-align: center; color: ${config.text_color};">No high scores yet. Be the first! ��</p>`;
+        return;
+      }
+      
+      const sortedScores = [...highScores].sort((a, b) => b.score - a.score).slice(0, 10);
+      
+      let html = `<h2 style="color: ${config.primary_action_color};" id="highScoresTitle">${config.high_scores_text}</h2>`;
+      
+      sortedScores.forEach((score, index) => {
+        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅';
+        const bgColor = index % 2 === 0 ? config.secondary_action_color : config.primary_action_color;
+        html += `
+          <div class="score-entry" style="background: ${bgColor}20; border-color: ${bgColor};">
+            <span style="color: ${config.text_color};">${medal} ${score.player_name}</span>
+            <span style="color: ${config.text_color};">${score.score} pts</span>
+          </div>
+        `;
+      });
+      
+      container.innerHTML = html;
+    }
+
+    // Data SDK handler
+    const dataHandler = {
+      onDataChanged(data) {
+        highScores = data;
+        const highScoresList = document.getElementById('highScoresList');
+        if (highScoresList) {
+          displayHighScores();
+        }
+      }
+    };
+
+    // Element SDK config change handler
+    async function onConfigChange(config) {
+      const baseFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'Arial, sans-serif';
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      document.body.style.fontFamily = `${baseFont}, ${baseFontStack}`;
+      
+      // Update background
+      const bgElement = document.querySelector('.night-market-bg');
+      if (bgElement) {
+        bgElement.style.background = `linear-gradient(180deg, ${config.background_color} 0%, ${config.background_color}dd 50%, ${config.background_color}aa 100%)`;
+      }
+      
+      // Update title
+      const titleElement = document.getElementById('gameTitle');
+      if (titleElement) {
+        titleElement.textContent = config.game_title || defaultConfig.game_title;
+        titleElement.style.color = config.primary_action_color || defaultConfig.primary_action_color;
+        titleElement.style.fontSize = `${baseSize * 3}px`;
+      }
+      
+      // Update score panel
+      const scorePanel = document.getElementById('scorePanel');
+      if (scorePanel) {
+        scorePanel.style.background = `${config.surface_color}f5`;
+        scorePanel.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      }
+      
+      const scoreItems = document.querySelectorAll('.score-item');
+      scoreItems.forEach(item => {
+        item.style.color = config.text_color || defaultConfig.text_color;
+        item.style.fontSize = `${baseSize * 1.5}px`;
+      });
+      
+      // Update labels
+      document.getElementById('scoreLabel').textContent = config.score_label || defaultConfig.score_label;
+      document.getElementById('levelLabel').textContent = config.level_label || defaultConfig.level_label;
+      
+      // Update food prices
+      const prices = document.querySelectorAll('.food-price');
+      prices.forEach(price => {
+        price.style.borderColor = config.primary_action_color || defaultConfig.primary_action_color;
+        price.style.color = config.text_color || defaultConfig.text_color;
+      });
+
+      // Update shop button
+      const shopButton = document.getElementById('shopButton');
+      if (shopButton) {
+        shopButton.style.background = config.primary_action_color || defaultConfig.primary_action_color;
+        shopButton.style.color = config.surface_color || defaultConfig.surface_color;
+      }
+
+      // Update coins indicator
+      const coinsIndicator = document.getElementById('coinsIndicator');
+      if (coinsIndicator) {
+        coinsIndicator.style.background = `${config.surface_color}f5`;
+        coinsIndicator.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+        coinsIndicator.style.color = config.text_color || defaultConfig.text_color;
+      }
+
+      // Update streak meter
+      const streakMeter = document.getElementById('streakMeter');
+      if (streakMeter) {
+        streakMeter.style.background = `${config.surface_color}f5`;
+        streakMeter.style.borderColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      }
+
+      const streakTitle = document.getElementById('streakTitle');
+      if (streakTitle) {
+        streakTitle.style.color = config.text_color || defaultConfig.text_color;
+      }
+
+      const streakValue = document.getElementById('streakValue');
+      if (streakValue) {
+        streakValue.style.color = config.primary_action_color || defaultConfig.primary_action_color;
+      }
+      
+      // Update level indicator
+      updateLevelIndicator();
+      
+      // Update game over modal if it exists
+      const modal = document.getElementById('gameOverModal');
+      if (modal) {
+        modal.style.background = config.surface_color;
+        modal.style.borderColor = config.primary_action_color;
+        
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        if (gameOverTitle) {
+          gameOverTitle.textContent = config.game_over_text || defaultConfig.game_over_text;
+          gameOverTitle.style.color = config.primary_action_color;
+        }
+        
+        const playAgainButton = document.getElementById('playAgainButton');
+        if (playAgainButton) {
+          playAgainButton.textContent = config.play_again_text || defaultConfig.play_again_text;
+          playAgainButton.style.background = config.secondary_action_color;
+          playAgainButton.style.color = config.surface_color;
+        }
+        
+        const highScoresTitle = document.getElementById('highScoresTitle');
+        if (highScoresTitle) {
+          highScoresTitle.textContent = config.high_scores_text || defaultConfig.high_scores_text;
+          highScoresTitle.style.color = config.primary_action_color;
+        }
+        
+        const finalScoreLabel = document.getElementById('finalScoreLabel');
+        if (finalScoreLabel) {
+          finalScoreLabel.textContent = config.score_label || defaultConfig.score_label;
+        }
+        
+        displayHighScores();
+      }
+    }
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['score_label', config.score_label || defaultConfig.score_label],
+          ['level_label', config.level_label || defaultConfig.level_label],
+          ['game_over_text', config.game_over_text || defaultConfig.game_over_text],
+          ['play_again_text', config.play_again_text || defaultConfig.play_again_text],
+          ['high_scores_text', config.high_scores_text || defaultConfig.high_scores_text]
+        ])
+      });
+    }
+
+    // Initialize Data SDK
+    async function initDataSdk() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize Data SDK');
+        }
+      }
+    }
+
+    // Event listeners
+    document.getElementById('shopButton').addEventListener('click', () => {
+      showShopModal();
+    });
+
+    document.querySelector('.game-container').addEventListener('click', (e) => {
+      if (gameState.isPlaying && !e.target.classList.contains('falling-food') && !e.target.classList.contains('power-up')) {
+        moveCharacter(e.clientX);
+      }
+    });
+
+    document.querySelector('.game-container').addEventListener('touchstart', (e) => {
+      if (gameState.isPlaying) {
+        e.preventDefault();
+        const touch = e.touches[0];
+        moveCharacter(touch.clientX);
+      }
+    });
+
+    // Initialize
+    createStars();
+    updateLivesDisplay();
+    updateLevelIndicator();
+    initDataSdk();
+    
+    // Store initial coins
+    localStorage.setItem('previousCoins', '0');
+    
+    startGame();
+    
+    // Apply initial config
+    onConfigChange(window.elementSdk?.config || defaultConfig);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9aa93921f2c2f1bc',t:'MTc2NTE2NTAzNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
